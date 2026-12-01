@@ -1,4 +1,4 @@
-use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QUrl};
+use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 
 #[derive(Default)]
 pub struct MonitorStateRust;
@@ -25,9 +25,9 @@ pub fn run() {
     let mut engine = QQmlApplicationEngine::new();
 
     if let Some(engine) = engine.as_mut() {
-        engine.load(&QUrl::from(
-            "qrc:/qt/qml/com/jefflabonte/car_obd_reader/qml/Main.qml",
-        ));
+        let qml_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("qml/Main.qml");
+        let qml_path = qml_path.to_string_lossy();
+        engine.load(&QUrl::from_local_file(&QString::from(qml_path.as_ref())));
     }
 
     if let Some(application) = application.as_mut() {
