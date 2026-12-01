@@ -34,13 +34,13 @@ The Qt build uses CXX-Qt 0.10 and discovers the system Qt installation. Linux, W
 
 USB ELM devices normally appear as serial devices. Bluetooth ELM devices generally expose a Bluetooth serial profile. Pair the device using the operating system first, then select the resulting serial endpoint in the application. Device access must use normal user permissions; do not run the application as root or Administrator.
 
-On Linux, add the current user to the group required by the device node, commonly `dialout` for USB serial adapters:
+On Linux, add the current user to the group required by the device node, commonly `dialout` or `uucp` for USB serial adapters:
 
 ```sh
-sudo usermod --append --groups dialout "$USER"
+sudo usermod --append --groups dialout,uucp "$USER"
 ```
 
-Log out and back in, or start a new login session, before testing access. The exact group and device path depend on the adapter and distribution.
+Use only groups that exist on the target distribution, then log out and back in, or start a new login session, before testing access. The exact group and device path depend on the adapter and distribution. Bluetooth pairing and serial-profile permissions are likewise managed by the operating system; the application does not require root or Administrator access.
 
 ## License
 
