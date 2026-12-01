@@ -69,13 +69,13 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     clip: true
                     model: ListModel {
-                        ListElement { timestamp: "—"; identifier: "—"; dlc: "—"; data: "Connect an ELM device to begin receiving frames" }
+                        ListElement { timestamp: "—"; identifier: "—"; dlc: "—"; payload: "Connect an ELM device to begin receiving frames" }
                     }
                     delegate: Rectangle {
                         required property string timestamp
                         required property string identifier
                         required property string dlc
-                        required property string data
+                        required property string payload
                         implicitHeight: 34
                         color: index % 2 ? "#171d27" : "#1d2530"
                         RowLayout {
@@ -84,7 +84,7 @@ ApplicationWindow {
                             Label { text: timestamp; color: "#9aa7b8"; Layout.preferredWidth: 110 }
                             Label { text: identifier; color: "#7dd3fc"; Layout.preferredWidth: 90 }
                             Label { text: dlc; color: "#d1d5db"; Layout.preferredWidth: 45 }
-                            Label { text: data; color: "white"; Layout.fillWidth: true }
+                            Label { text: payload; color: "white"; Layout.fillWidth: true }
                         }
                     }
                 }
