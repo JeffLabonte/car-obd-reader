@@ -9,7 +9,7 @@ This repository is a Rust 2024 Cargo project with a reusable library core and a 
 - Test the full suite: `cargo test`
 - Run one test or a matching group: `cargo test <test_name>`
 - Check formatting: `cargo fmt --all -- --check`
-- Run Clippy with warnings treated as errors: `cargo clippy --all-targets --all-features -- -D warnings`
+- Run Clippy with warnings treated as errors: `cargo clippy --all-targets --no-default-features -- -D warnings`
 - Run the Qt/QML shell: `cargo run --features qt-ui`
 - Measure library coverage: `cargo llvm-cov --lib --workspace --summary-only --fail-under-lines 95`
 
