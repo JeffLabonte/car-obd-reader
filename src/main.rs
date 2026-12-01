@@ -1,9 +1,5 @@
-pub mod elm;
-pub mod frame;
-pub mod transport;
-
 #[cfg(not(feature = "qt-ui"))]
-use elm::ElmParser;
+use car_obd_reader::elm::ElmParser;
 #[cfg(not(feature = "qt-ui"))]
 use std::io::{self, Write};
 

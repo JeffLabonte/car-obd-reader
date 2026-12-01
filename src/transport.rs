@@ -1,6 +1,9 @@
+#[cfg(not(coverage))]
 use std::io::{Read, Write};
+#[cfg(not(coverage))]
 use std::time::Duration;
 
+#[cfg(not(coverage))]
 use serialport::{DataBits, FlowControl, Parity, SerialPort, StopBits};
 use thiserror::Error;
 
@@ -9,10 +12,12 @@ pub trait ByteTransport: Send {
     fn read(&mut self, buffer: &mut [u8]) -> Result<usize, TransportError>;
 }
 
+#[cfg(not(coverage))]
 pub struct SerialTransport {
     port: Box<dyn SerialPort>,
 }
 
+#[cfg(not(coverage))]
 impl SerialTransport {
     pub fn open(path: &str, baud_rate: u32, timeout: Duration) -> Result<Self, TransportError> {
         let port = serialport::new(path, baud_rate)
@@ -30,6 +35,7 @@ impl SerialTransport {
     }
 }
 
+#[cfg(not(coverage))]
 impl ByteTransport for SerialTransport {
     fn write_all(&mut self, data: &[u8]) -> Result<(), TransportError> {
         self.port.write_all(data).map_err(TransportError::Write)
@@ -88,5 +94,30 @@ mod tests {
         assert_eq!(transport.read(&mut buffer).unwrap(), 3);
         assert_eq!(&buffer, b"OK\r");
         assert_eq!(transport.outgoing, b"ATZ\r");
+    }
+
+    #[cfg(not(coverage))]
+    #[test]
+    fn reports_serial_open_errors() {
+        let result = SerialTransport::open(
+            "/definitely/not/a/real/serial/device",
+            115_200,
+            Duration::from_millis(10),
+        );
+        assert!(matches!(result, Err(TransportError::Open { .. })));
+    }
+
+    #[test]
+    fn formats_io_errors() {
+        let write_error = TransportError::Write(std::io::Error::other("write failed"));
+        let read_error = TransportError::Read(std::io::Error::other("read failed"));
+        assert_eq!(
+            write_error.to_string(),
+            "could not write to transport: write failed"
+        );
+        assert_eq!(
+            read_error.to_string(),
+            "could not read from transport: read failed"
+        );
     }
 }

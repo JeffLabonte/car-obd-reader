@@ -52,7 +52,8 @@ impl ElmParser {
     }
 
     pub fn finish(&mut self) -> Result<Vec<CanFrame>, ElmProtocolError> {
-        if self.response.is_empty() {
+        if self.response.iter().all(u8::is_ascii_whitespace) {
+            self.response.clear();
             Ok(Vec::new())
         } else {
             Err(ElmProtocolError::IncompleteResponse)
@@ -88,6 +89,7 @@ impl<T: ByteTransport> ElmSession<T> {
         let count = self.transport.read(&mut buffer)?;
         self.timestamp_micros = self.timestamp_micros.saturating_add(1);
         let frames = self.parser.push(&buffer[..count])?;
+        self.parser.finish()?;
         Ok(frames
             .into_iter()
             .map(|mut frame| {
@@ -211,6 +213,36 @@ mod tests {
     }
 
     #[test]
+    fn reports_invalid_utf8() {
+        let mut parser = ElmParser::default();
+        assert_eq!(parser.push(b"\xff>"), Err(ElmProtocolError::InvalidUtf8));
+    }
+
+    #[test]
+    fn reports_odd_compact_hex_digits() {
+        let mut parser = ElmParser::default();
+        assert_eq!(
+            parser.push(b"7DF0F0\r>"),
+            Err(ElmProtocolError::OddHexDigits)
+        );
+    }
+
+    #[test]
+    fn reports_missing_identifier() {
+        let mut parser = ElmParser::default();
+        assert_eq!(
+            parser.push(b"7F\r>"),
+            Err(ElmProtocolError::MissingIdentifier(2))
+        );
+    }
+
+    #[test]
+    fn parser_can_finish_without_pending_data() {
+        let mut parser = ElmParser::default();
+        assert!(parser.finish().unwrap().is_empty());
+    }
+
+    #[test]
     fn session_sends_initialisation_commands() {
         struct TestTransport {
             writes: Vec<Vec<u8>>,
@@ -234,5 +266,66 @@ mod tests {
         let mut session = ElmSession::new(transport);
         session.initialise().unwrap();
         assert_eq!(session.transport.writes.len(), 4);
+    }
+
+    #[test]
+    fn session_assigns_timestamps_to_frames() {
+        struct TestTransport;
+        impl ByteTransport for TestTransport {
+            fn write_all(&mut self, _data: &[u8]) -> Result<(), TransportError> {
+                Ok(())
+            }
+
+            fn read(&mut self, buffer: &mut [u8]) -> Result<usize, TransportError> {
+                buffer[..13].copy_from_slice(b"7E8 03 41 0C>");
+                Ok(13)
+            }
+        }
+
+        let mut session = ElmSession::new(TestTransport);
+        let frames = session.command(b"ATMA\r").unwrap();
+        assert_eq!(frames[0].timestamp_micros, 1);
+    }
+
+    #[test]
+    fn session_propagates_transport_errors() {
+        struct FailingTransport;
+        impl ByteTransport for FailingTransport {
+            fn write_all(&mut self, _data: &[u8]) -> Result<(), TransportError> {
+                Err(TransportError::Write(std::io::Error::other("write failed")))
+            }
+
+            fn read(&mut self, _buffer: &mut [u8]) -> Result<usize, TransportError> {
+                unreachable!("write failure occurs first")
+            }
+        }
+
+        let mut session = ElmSession::new(FailingTransport);
+        assert!(matches!(
+            session.command(b"ATZ\r"),
+            Err(ElmSessionError::Transport(TransportError::Write(_)))
+        ));
+    }
+
+    #[test]
+    fn session_propagates_protocol_errors() {
+        struct FailingReadTransport;
+        impl ByteTransport for FailingReadTransport {
+            fn write_all(&mut self, _data: &[u8]) -> Result<(), TransportError> {
+                Ok(())
+            }
+
+            fn read(&mut self, _buffer: &mut [u8]) -> Result<usize, TransportError> {
+                Ok(2)
+            }
+        }
+
+        let mut session = ElmSession::new(FailingReadTransport);
+        assert!(matches!(
+            session.command(b"ATZ\r"),
+            Err(ElmSessionError::Protocol(
+                ElmProtocolError::IncompleteResponse
+            ))
+        ));
     }
 }
