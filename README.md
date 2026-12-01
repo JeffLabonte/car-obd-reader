@@ -13,22 +13,23 @@ The current alpha contains:
 
 ## Development
 
-Install Rust 1.94 or newer, Cargo, and Qt 6. The default headless checks are:
+Install Rust 1.94 or newer, Cargo, `just`, and Qt 6. The canonical setup and check commands are:
 
 ```sh
-cargo fmt --all -- --check
-cargo test
-cargo clippy --all-targets --all-features -- -D warnings
-cargo run
+just setup
+just check
+just run
 ```
 
 Run the Qt 6 shell with:
 
 ```sh
-cargo run --features qt-ui
+just qt
 ```
 
 The Qt build uses CXX-Qt 0.10 and discovers the system Qt installation. Linux, Windows, and macOS builds are intended; platform-specific Qt and device-driver setup is documented as the adapters mature.
+
+See [Rust for Python developers](docs/rust-for-python-devs.md) for the project-oriented Rust crash course.
 
 ## ELM devices
 
@@ -37,7 +38,7 @@ USB ELM devices normally appear as serial devices. Bluetooth ELM devices general
 On Linux, add the current user to the group required by the device node, commonly `dialout` or `uucp` for USB serial adapters:
 
 ```sh
-sudo usermod --append --groups dialout,uucp "$USER"
+just linux-permissions
 ```
 
 Use only groups that exist on the target distribution, then log out and back in, or start a new login session, before testing access. The exact group and device path depend on the adapter and distribution. Bluetooth pairing and serial-profile permissions are likewise managed by the operating system; the application does not require root or Administrator access.
